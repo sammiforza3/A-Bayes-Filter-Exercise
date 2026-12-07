@@ -1,0 +1,70 @@
+\documentclass[a4paper,11pt]{report}
+
+\usepackage[italian]{babel}
+\usepackage{amsmath,amssymb}
+
+\title{Bayes Filter for Tracking a Mobile Robot with a Fixed Camera}
+\author{}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Questo documento si pone l'obiettivo di sviluppare matrici
+ed equazioni per tracciare la posa di un robot su un piano
+tramite una camera.
+\end{abstract}
+
+\tableofcontents
+
+\chapter{Introduzione}
+
+\chapter{Modellazione del sistema}
+
+Andiamo per prima cosa a modellare il sistema. \\
+Il mondo preso in esame di compone di un piano, sui tale piano si muove un semplice robot dotato di ruote motrici per 
+spostarsi nel mondo, sopra il piano è presente una telecamera, la telecamera punta verso il piano, il suo piano ottico
+è perpendicolare al piano.
+Di seguito ulteriori dettagli su Robot e Camera 
+
+
+\section{Il Robot}
+Il robot può essere modellato come un semplice veicolo su ruote, le sue capacità
+di movimento si limitano a viaggiare sul piano citato in precedenza, una importante limitazione è che al robot non è
+permesso uscire dal piano di visualizzazione della camera.
+Il robot monta un sistema odometrico, i dati prodotti dal sistema verranno usati come controllo dal filtro bayesiano. \\
+Il sistema odometrico è presente sulle ruote motrici, a ogni istante di tempo e per ogni ruota motrice 
+appositi strumenti andranno a misurare il delta
+di angolo descritto al tempo corrente rispetto alla misurazione precente e lo andranno a convertire in distanza percorsa 
+da ogni singola ruota dall'ultima misurazione ottenuta, in questo modo sarà possibile stimare attraverso il modello 
+odometrico la nuova posizione del robot con riferimento la posa precedente.
+Ai fini dell'esercizio viene definito un sistema di riferimento locale per il robot, esso si compone di due assi, Y e X, 
+X è l'asse indicante la direzione forward, l'asse Y è orientato perpendicolarmente verso sinistra rispetto a X.
+Su tale sistema di riferimento sonon presenti due punti, $$P_1=(0,0,0) \ e \ P_2=(d,0,0)$$ Con d conoscita, i due punti sono espressi in 
+coordinate Robot, l'importanza di tali punti sarà chiarita in poco tempo.
+\section{La Camera}
+Come già detto la telecamera si trova sopra al piano per inquadrarlo, a una altezza conosciuta h, l'asse ottico della camera è perpendicolare al piano,
+inoltre gli assi (u.v) del sensore sono perfettamente allineati agli assi X,Y del mondo.
+Ciò riduce di molto i parametri prospettici, la relazione tra coordinate mondo e punti sul piano immagine può essere riassunto con:
+\[
+\begin{cases}
+u/f = x_w/(h-z_w) \\
+v/f = -y_w/(h-z_w)
+\end{cases}
+\quad ; \quad
+\begin{cases}
+u = fx_w/(h-z_w) \\
+v = -fy_w/(h-z_w)
+\end{cases}
+\]
+
+Torniamo ora ai punti $P_1$ e $P_2$, come già detto essi risiedono sul robot, la telecamera sarà in grado di riconescere questi 
+punti e mapparli sul piano immagine con coordinate ($u_1$,$u_2$) e ($v_1$,$v_2$). 
+
+
+
+\chapter{Filtro di Bayes}
+
+\end{document}
