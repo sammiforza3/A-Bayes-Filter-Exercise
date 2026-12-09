@@ -67,4 +67,30 @@ punti e mapparli sul piano immagine con coordinate ($u_1$,$u_2$) e ($v_1$,$v_2$)
 
 \chapter{Filtro di Bayes}
 
+\section{Il modello di movimento}
+Prima di parlare del Filtro di Bayes usato è necessario andare a sviluppare i modelli del sistema.\\
+il primo modello che andremo a sviluppare è quello di movimento.
+Idealmente noi vogliamo avere una funzione che, preso in ingresso la posizione del robot at tempo t-1 e la distanza
+percorsa dalle ruote tra il tempo t-1 e il tempo t ci vada a restituire la posa al tempo t espressa in 
+coordinate mondo o immagine.
+andiamo quindi a definire $u_t$ come i dati sulla distanza delle ruote, $X$ come lo stato, mentre g sarà la nostra funzione o
+modello di movimento. 
+\[
+\mathbf{u_t} =
+\begin{bmatrix}
+S_{SX} \\
+S_{DX}
+\end{bmatrix}
+\]
+
+$$X_t=g(X_{t-1},u_t)$$
+
+
+\subsection{La funzione g}
+la funzione g è di fatto il vero modello di movimento, prende in ingresso la posizione del robot asl tempo t-1, 
+il delta di distanza delle ruote ottenuto dai sensori odometrici e restiuisce la nuova posa.
+ 
+
+
+
 \end{document}
