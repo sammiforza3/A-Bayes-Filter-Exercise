@@ -88,8 +88,170 @@ $$X_t=g(X_{t-1},u_t)$$
 
 \subsection{La funzione g}
 la funzione g è di fatto il vero modello di movimento, prende in ingresso la posizione del robot asl tempo t-1, 
-il delta di distanza delle ruote ottenuto dai sensori odometrici e restiuisce la nuova posa.
- 
+il delta di distanza delle ruote ottenuto dai sensori odometrici e restiuisce in uscita la nuova posa del robot.
+È quindi necessario andare a utilizzare il modello odometrico per per estrapolare la posizione del robot al tempo t,
+come già detto conosciamo già la distanza percorsa dalla ruota destra e sinistra (rispettivaamente
+$S_{dx}$ e $S_{sx}$) rispetto al tempo t-1, tali dati sono già sufficienti a ricavare 
+la distanza e la direzione percorsa dal robot, per esempio, se $S_{sx}$ > $S_{dx}$ significa che il robot ha svoltato a destra.
+Ovviamente serve un metodo più rigoroso, anndremo quindi a calcolare la direzione del robot usando 
+il CIR, o Centro di Istantanea Rotazione, si tratta di un punto situato sull'intersezione dell'asse 
+passante tra le due ruote motrici del robot al tempo t e dell'asse passante tra le due ruote motrici del robot al tempo t-1.
+In particolare le informazioni che ci interessano ricavare sono: d, ovvero la distanza dal CIR alla ruota 
+più interna dell'arco espresso dal movimento del veicolo e $\phi$, l'angolo dell'interesezione dei due assi t e t-1.
+
+\begin{equation}
+    \phi = \frac{s_{sx}-s_{dx}}{b}
+\end{equation}
+
+\begin{equation}
+   d=S_{dx} {b \over s_{sx}-s_{dx}}
+\end{equation}
+
+
+
+Una volta calcolati i parametri, è necessario definire la matrice di
+trasformazione $T^{R_{t-1}}_{R_t}$.
+La sua definizione richiede il calcolo di tre trasformazioni primitive:
+
+\begin{itemize}
+    \item $T^{R_{t-1}}_{CIR_{t-1}}$ 
+    \item $T^{CIR_{t-1}}_{CIR_t}$ 
+    \item $T^{CIR_t}_{R_t}$ 
+\end{itemize}
+una volta calcolate le comporremo nella matrice $T^{R_{t-1}}_{R_t}$.
+
+\subsection{$T^{R_{t-1}}_{CIR_{t-1}}$: dal Robot alla CIR}
+
+Questa matrice ha il compito di traslare l'origine del sistema
+di riferimento del robot al CIR. Per fare ciò è necessario
+effettuare una traslazione lungo l'asse $Y_r$.
+
+Definiamo la distanza con segno tra l'origine del robot
+e il CIR come:
+
+\begin{equation}
+    \rho = d + \frac{b}{2}
+\end{equation}
+
+dove $b$ è la distanza tra le due ruote e $d$ è la
+distanza con segno dalla ruota destra al CIR, positiva
+verso destra.
+
+Poiché l'asse $Y_r$ è orientato verso sinistra, la
+traslazione sarà pari a $-\rho$. La matrice di
+trasformazione sarà quindi:
+
+\begin{equation}
+    T_{CIR_{t-1}}^{R_{t-1}} =
+    \begin{bmatrix}
+        1 & 0 & 0 \\
+        0 & 1 & -\rho \\
+        0 & 0 & 1
+    \end{bmatrix}
+\end{equation}
+
+\subsection{$T^{CIR_{t-1}}_{CIR_{t}}$: Calcolare la nuova CIR}
+
+Questa matrice ha il compito di ruotare il sistema di
+riferimento attorno al CIR di un angolo $\phi$.
+
+Poiché il CIR rimane fisso durante l'intervallo temporale
+tra $t-1$ e $t$, non è necessario effettuare alcuna
+traslazione.
+
+Per come è stato definito, l'angolo $\phi$ assume
+valori positivi durante una rotazione in senso orario
+e negativi durante una rotazione in senso antiorario.
+
+Poiché la convenzione del sistema di riferimento
+prevede angoli positivi in senso antiorario,
+la matrice di rotazione deve essere costruita
+utilizzando l'angolo $-\phi$.
+
+La matrice di trasformazione sarà quindi:
+
+\begin{equation}
+    T_{CIR_t}^{CIR_{t-1}} =
+    \begin{bmatrix}
+        \cos\phi & \sin\phi & 0 \\
+        -\sin\phi & \cos\phi & 0 \\
+        0 & 0 & 1
+    \end{bmatrix}
+\end{equation}
+
+\subsection{$T^{CIR_{t}}_{R_{t}}$}
+
+L'ultima trasformazione primitiva richiede di traslare dalla nuova CIR al centro del sistema di riferimento
+del robot, si tratta quindi di una traslazioen lungo il nuovo $Y_r$ ottenuto in seguito alla rotazione del CIR.
+\subsection{$T^{CIR_t}_{R_t}$: Dal CIR al robot}
+
+L'ultima trasformazione primitiva richiede di traslare
+dall'origine del sistema di riferimento del CIR al centro
+del sistema di riferimento del robot.
+
+Si tratta quindi di una traslazione lungo il nuovo asse
+$Y_r$, ottenuto in seguito alla rotazione attorno al CIR.
+La traslazione ha valore $\rho$, ovvero l'opposto della
+traslazione effettuata nella prima trasformazione primitiva.
+
+La matrice di trasformazione sarà quindi:
+
+\begin{equation}
+    T^{CIR_t}_{R_t} =
+    \begin{bmatrix}
+        1 & 0 & 0 \\
+        0 & 1 & \rho \\
+        0 & 0 & 1
+    \end{bmatrix}
+\end{equation}
+
+\subsection{Composizione della matrice finale}
+
+Componendo le tre trasformazioni primitive otteniamo
+la matrice che descrive la posa del robot al tempo $t$
+rispetto al sistema di riferimento al tempo $t-1$:
+
+\begin{equation}
+    T^{R_{t-1}}_{R_t} =
+    T^{R_{t-1}}_{CIR_{t-1}}
+    \cdot T^{CIR_{t-1}}_{CIR_t}
+    \cdot T^{CIR_t}_{R_t}
+\end{equation}
+
+Svolgendo il prodotto matriciale otteniamo:
+
+\begin{equation}
+    T^{R_{t-1}}_{R_t} =
+    \begin{bmatrix}
+        \cos\phi & \sin\phi & \rho\sin\phi \\
+        -\sin\phi & \cos\phi & \rho(\cos\phi-1) \\
+        0 & 0 & 1
+    \end{bmatrix}
+\end{equation}
+
+\subsection{$T^{W}_{R_t}$: World Reference System}
+
+Per esprimere la posa del robot rispetto al sistema di
+riferimento del mondo, è sufficiente comporre la posa
+precedente con la trasformazione elementare appena ricavata:
+
+\begin{equation}
+    T^{W}_{R_t} =
+    T^{W}_{R_{t-1}} \cdot T^{R_{t-1}}_{R_t}
+\end{equation}
+
+Si tratta quindi di un modello ricorsivo, inizializzato
+assumendo che il sistema di riferimento del robot coincida
+inizialmente con quello del mondo:
+
+\begin{equation}
+    T^{W}_{R_0} = I_3
+\end{equation}
+
+\begin{equation}
+    T^{W}_{R_1} = T^{R_0}_{R_1}
+\end{equation}
+
 
 
 
