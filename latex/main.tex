@@ -252,7 +252,145 @@ inizialmente con quello del mondo:
     T^{W}_{R_1} = T^{R_0}_{R_1}
 \end{equation}
 
+\section{Il modello di osservazione}
+\section{Il modello di osservazione}
+
+Una volta stabilito il modello di movimento, è necessario
+definire quello di osservazione.\\
+Tale modello ha il compito di prevedere la posizione dei
+punti del robot nel piano immagine. Per fare ciò si avvale
+dei due punti $P_1$ e $P_2$, già discussi precedentemente,
+le cui coordinate nel sistema di riferimento del robot,
+in forma omogenea, sono:
+
+\begin{equation}
+    P_1^r = \begin{bmatrix}
+        0 \\ 0 \\ 1
+    \end{bmatrix},
+    \qquad
+    P_2^r = \begin{bmatrix}
+        d \\ 0 \\ 1
+    \end{bmatrix}
+\end{equation}
+
+Il modello di osservazione, nota la posa del robot al
+tempo $t$, proietta i due punti nel piano immagine,
+restituendo il seguente vettore di osservazione previsto:
+
+\begin{equation}
+    \hat{z}_t = \begin{bmatrix}
+        \hat{u}_1 \\
+        \hat{v}_1 \\
+        \hat{u}_2 \\
+        \hat{v}_2
+    \end{bmatrix}
+\end{equation}
+
+dove $(\hat{u}_1,\hat{v}_1)$ e $(\hat{u}_2,\hat{v}_2)$
+rappresentano le coordinate in pixel previste dei due
+punti nel piano immagine.\\
+La relazione che sussiste tra le coordinate nel piano
+immagine e le coordinate nel sistema di riferimento
+del mondo è già stata definita nella consegna
+dell'homework ed è espressa dalle seguenti equazioni:
+
+\begin{equation}
+    \begin{cases}
+        u = \dfrac{f \cdot x_w}{h-z_w} \\[8pt]
+        v = -\dfrac{f \cdot y_w}{h-z_w}
+    \end{cases}
+\end{equation}
+
+Poiché il robot si muove sul piano $z_w=0$, le equazioni
+possono essere semplificate come segue:
+
+\begin{equation}
+    \begin{cases}
+        u = \dfrac{f}{h} \cdot x_w \\[8pt]
+        v = -\dfrac{f}{h} \cdot y_w
+    \end{cases}
+\end{equation}
+
+queste relazioni ci sono utili per convertire le coordinate mondo della posa del robot a quelle del piano immagini.
+l'obbiettivo del modello di osservazione è infatti quello di ricevere la posa del robot calcolata dal modello di movimento al
+tempo t, estrapolare le coordinate mondo dei punti $P_1$ e $P_2$ e riportarli come coordinate sul piano immagine, questa sarà
+la nostra stima che verrà poi confrontata con i valori di osservazione reali per calcolare l'errore.
+\begin{equation}
+    \hat{z}_t = \begin{bmatrix}
+        \hat{u}_1 \\
+        \hat{v}_1 \\
+        \hat{u}_2 \\
+        \hat{v}_2
+    \end{bmatrix}
+\end{equation}
+
+Andiamo ora a definire le matrici di trasformazione per portare i due punti sul piano immagine. \\
+Il procedimento base è portare $P_1$ e $P_2$ in coordinate mondo, dopo di che proiettarle sul piano immagine usando le equazioni
+descritte poco fa. \\
+La procedura per portare a coordinate mondo i due punti è già stata descritta nel modello di movimento dalla matrice 
+$T^W_{R_t}$. \\
+Andiamo quindi a descrivere la matrice di proiezione $M$, sapendo che la telecamera è calibrata e che 
+l'asse $u$ del piano immagine è allineato a $X^W$ mentre l'asse $v$ è orientato in verso opposto a $Y^W$, essa sarà:
+
+\begin{equation}
+    M =
+    \begin{bmatrix}
+        \dfrac{f}{h} & 0 & 0 \\[6pt]
+        0 & -\dfrac{f}{h} & 0 \\[6pt]
+        0 & 0 & 1
+    \end{bmatrix}
+\end{equation}
+
+moltiplicando le due matrici otteniamo 
 
 
+\begin{equation}
+    MT^W_{R_t} =
+    \begin{bmatrix}
+        \frac{f}{h}\cos\alpha_t &
+        -\frac{f}{h}\sin\alpha_t &
+        \frac{f}{h}X_t \\[8pt]
+        -\frac{f}{h}\sin\alpha_t &
+        -\frac{f}{h}\cos\alpha_t &
+        -\frac{f}{h}Y_t \\[8pt]
+        0 & 0 & 1
+    \end{bmatrix}
+\end{equation}
+
+A questo punto per ottenere le coordinate omogenee sul piano immagine
+sarà sufficiente post moltiplicare la matrice $MT^W_{R_t}$
+per ciascuno dei due punti:
+
+\begin{equation}
+    MT^W_{R_t} P_1^r =
+    \begin{bmatrix}
+        \frac{f}{h}X_t \\
+        -\frac{f}{h}Y_t \\
+        1
+    \end{bmatrix}
+\end{equation}
+
+\begin{equation}
+    MT^W_{R_t} P_2^r =
+    \begin{bmatrix}
+        \frac{f}{h}(X_t+d\cos\alpha_t) \\
+        -\frac{f}{h}(Y_t+d\sin\alpha_t) \\
+        1
+    \end{bmatrix}
+\end{equation}
+
+Possiamo quindi costruire il vettore di osservazione
+della predizione $\hat{z}_t$:
+
+\begin{equation}
+    \hat{z}_t =
+    \frac{f}{h}
+    \begin{bmatrix}
+        X_t \\
+        -Y_t \\
+        X_t+d\cos\alpha_t \\
+        -Y_t-d\sin\alpha_t
+    \end{bmatrix}
+\end{equation} 
 
 \end{document}
