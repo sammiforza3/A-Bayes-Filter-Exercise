@@ -1,7 +1,7 @@
 # Fdb version 4
-["pdflatex"] 1796914444.72103 "/home/samuele/Magistrale/HomeworkCV/latex/main.tex" "main.pdf" "main" 1796914444.98375 0
+["pdflatex"] 1797000152.86343 "/home/samuele/Magistrale/HomeworkCV/latex/main.tex" "main.pdf" "main" 1797000153.11466 0
   "/etc/texmf/web2c/texmf.cnf" 1765118561.96076 475 c0e671620eb5563b2130f56340a5fde8 ""
-  "/home/samuele/Magistrale/HomeworkCV/latex/main.tex" 1796914444.52597 13368 b77ca9f9016874303f375e253285ab8f ""
+  "/home/samuele/Magistrale/HomeworkCV/latex/main.tex" 1797000152.69883 14618 4802b2641a7853f0552a99a6347676f1 ""
   "/usr/share/texlive/texmf-dist/fonts/map/fontname/texfonts.map" 1577235249 3524 cb3e574dea2d1052e39280babc910dc8 ""
   "/usr/share/texlive/texmf-dist/fonts/tfm/jknappen/ec/tcrm1095.tfm" 1136768653 1536 02c06700a42be0f5a28664c7273f82e7 ""
   "/usr/share/texlive/texmf-dist/fonts/tfm/public/amsfonts/cmextra/cmex7.tfm" 1246382020 1004 54797486969f23fa377b128694d548df ""
@@ -66,9 +66,9 @@
   "/usr/share/texmf/web2c/texmf.cnf" 1707919699 40399 f2c302f7d2af602abb742093540a5834 ""
   "/var/lib/texmf/fonts/map/pdftex/updmap/pdftex.map" 1767893800.30431 5312232 f3296911be9cc021788f3f879cf0a47d ""
   "/var/lib/texmf/web2c/pdftex/pdflatex.fmt" 1767811597 6802370 ba662dfeb4e92a3317da0fbe16666e80 ""
-  "main.aux" 1796914444.95298 2118 149fca2d4bc2aa995ea1788fcaf0d681 "pdflatex"
-  "main.tex" 1796914444.52597 13368 b77ca9f9016874303f375e253285ab8f ""
-  "main.toc" 1796914444.95398 1200 f5e9c04521e1bc25a680f44bd10da7c4 "pdflatex"
+  "main.aux" 1797000153.08483 2018 30d380ee5511e8e47b794a4053321f21 "pdflatex"
+  "main.tex" 1797000152.69883 14618 4802b2641a7853f0552a99a6347676f1 ""
+  "main.toc" 1797000153.08583 1141 6ce595aa65329b99584b6e20340f04fd "pdflatex"
   (generated)
   "main.aux"
   "main.log"

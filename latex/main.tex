@@ -65,11 +65,21 @@ punti e mapparli sul piano immagine con coordinate ($u_1$,$u_2$) e ($v_1$,$v_2$)
 
 
 
-\chapter{Filtro di Bayes}
+\chapter{Il Filtro di Kalman}
 
-\section{Il modello di movimento}
-Prima di parlare del Filtro di Bayes usato è necessario andare a sviluppare i modelli del sistema.\\
-il primo modello che andremo a sviluppare è quello di movimento.
+dato che il sistema è non lineare sarò necessario andare a sviluppare un Extended Kalman Filter, per fare ciò
+è necessario modellare la funzione g di transizione dello stato e la funzione h di osservazione, di seguito:
+\begin{equation}
+    x_t = g(u_t, x_{t-1}) + \varepsilon_t
+\end{equation}
+
+\begin{equation}
+    z_t = h(x_t) + \delta_t
+\end{equation}
+
+\section{Modellare la funzione di transizione}
+
+Il primo modello che andremo a sviluppare è quello della transizione di stato o di movimento.
 Idealmente noi vogliamo avere una funzione che, preso in ingresso la posizione del robot at tempo t-1 e la distanza
 percorsa dalle ruote tra il tempo t-1 e il tempo t ci vada a restituire la posa al tempo t espressa in 
 coordinate mondo o immagine.
@@ -92,7 +102,7 @@ il delta di distanza delle ruote ottenuto dai sensori odometrici e restiuisce in
 È quindi necessario andare a utilizzare il modello odometrico per per estrapolare la posizione del robot al tempo t,
 come già detto conosciamo già la distanza percorsa dalla ruota destra e sinistra (rispettivaamente
 $S_{dx}$ e $S_{sx}$) rispetto al tempo t-1, tali dati sono già sufficienti a ricavare 
-la distanza e la direzione percorsa dal robot, per esempio, se $S_{sx}$ > $S_{dx}$ significa che il robot ha svoltato a destra.
+la distanza e la direzione percorsa dal robot, per esempio, se $S_{sx}$ \> $S_{dx}$ significa che il robot ha svoltato a destra.
 Ovviamente serve un metodo più rigoroso, anndremo quindi a calcolare la direzione del robot usando 
 il CIR, o Centro di Istantanea Rotazione, si tratta di un punto situato sull'intersezione dell'asse 
 passante tra le due ruote motrici del robot al tempo t e dell'asse passante tra le due ruote motrici del robot al tempo t-1.
@@ -252,11 +262,10 @@ inizialmente con quello del mondo:
     T^{W}_{R_1} = T^{R_0}_{R_1}
 \end{equation}
 
-\section{Il modello di osservazione}
-\section{Il modello di osservazione}
+\section{Il modello di misurazione}
 
 Una volta stabilito il modello di movimento, è necessario
-definire quello di osservazione.\\
+definire quello di misurazione z.\\
 Tale modello ha il compito di prevedere la posizione dei
 punti del robot nel piano immagine. Per fare ciò si avvale
 dei due punti $P_1$ e $P_2$, già discussi precedentemente,
@@ -383,7 +392,48 @@ Possiamo quindi costruire il vettore di osservazione
 della predizione $\hat{z}_t$:
 
 \begin{equation}
+    MT^W_{R_t} P_1^r =
+    \begin{bmatrix}
+        \frac{f}{h}X_t \\
+        -\frac{f}{h}Y_t \\
+        1
+    \end{bmatrix}
+    =
+    \begin{bmatrix}
+        \hat{u}_1 \\
+        \hat{v}_1 \\
+        1
+    \end{bmatrix}
+\end{equation}
+
+\begin{equation}
+    MT^W_{R_t} P_2^r =
+    \begin{bmatrix}
+        \frac{f}{h}(X_t+d\cos\alpha_t) \\
+        -\frac{f}{h}(Y_t+d\sin\alpha_t) \\
+        1
+    \end{bmatrix}
+    =
+    \begin{bmatrix}
+        \hat{u}_2 \\
+        \hat{v}_2 \\
+        1
+    \end{bmatrix}
+\end{equation}
+
+Rimuovendo le coordinate omogenee e concatenando
+le coordinate dei due punti otteniamo il vettore
+di osservazione predetto $\hat{z}_t$:
+
+\begin{equation}
     \hat{z}_t =
+    \begin{bmatrix}
+        \hat{u}_1 \\
+        \hat{v}_1 \\
+        \hat{u}_2 \\
+        \hat{v}_2
+    \end{bmatrix}
+    =
     \frac{f}{h}
     \begin{bmatrix}
         X_t \\
@@ -392,5 +442,9 @@ della predizione $\hat{z}_t$:
         -Y_t-d\sin\alpha_t
     \end{bmatrix}
 \end{equation} 
+
+
+uan volta fatto ciò abbiamo sviluppato la capacità di proiettare la posa del robot sul piano immagine basandoci
+solo sui dati odometrici, dobbiamo ora confrontare tali dati con 
 
 \end{document}
