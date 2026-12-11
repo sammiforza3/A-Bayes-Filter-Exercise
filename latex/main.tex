@@ -82,18 +82,39 @@ dato che il sistema è non lineare sarò necessario andare a sviluppare un Exten
 Il primo modello che andremo a sviluppare è quello della transizione di stato o di movimento.
 Idealmente noi vogliamo avere una funzione che, preso in ingresso la posizione del robot at tempo t-1 e la distanza
 percorsa dalle ruote tra il tempo t-1 e il tempo t ci vada a restituire la posa al tempo t espressa in 
-coordinate mondo o immagine.
-andiamo quindi a definire $u_t$ come i dati sulla distanza delle ruote, $X$ come lo stato, mentre g sarà la nostra funzione o
-modello di movimento. 
-\[
-\mathbf{u_t} =
-\begin{bmatrix}
-S_{SX} \\
-S_{DX}
-\end{bmatrix}
-\]
+coordinate mondo.
 
-$$X_t=g(X_{t-1},u_t)$$
+
+Andiamo quindi a definire $x_t$ come il vettore di stato,
+contenente la posizione e l'orientamento del robot al tempo
+$t$ rispetto al sistema di riferimento del mondo:
+
+\begin{equation}
+    x_t =
+    \begin{bmatrix}
+        X_t \\
+        Y_t \\
+        \alpha_t
+    \end{bmatrix}
+\end{equation}
+
+Definiamo invece $u_t$ come il vettore di controllo,
+contenente il delta delle distanze percorse dalle due ruote:
+
+\begin{equation}
+    u_t =
+    \begin{bmatrix}
+        s_{sx} \\
+        s_{dx}
+    \end{bmatrix}
+\end{equation}
+
+La funzione di transizione dello stato, in assenza di
+rumore, sarà quindi:
+
+\begin{equation}
+    x_t = g(u_t,x_{t-1})
+\end{equation}
 
 
 \subsection{La funzione g}
@@ -106,15 +127,15 @@ la distanza e la direzione percorsa dal robot, per esempio, se $S_{sx}$ \> $S_{d
 Ovviamente serve un metodo più rigoroso, anndremo quindi a calcolare la direzione del robot usando 
 il CIR, o Centro di Istantanea Rotazione, si tratta di un punto situato sull'intersezione dell'asse 
 passante tra le due ruote motrici del robot al tempo t e dell'asse passante tra le due ruote motrici del robot al tempo t-1.
-In particolare le informazioni che ci interessano ricavare sono: d, ovvero la distanza dal CIR alla ruota 
-più interna dell'arco espresso dal movimento del veicolo e $\phi$, l'angolo dell'interesezione dei due assi t e t-1.
+In particolare le informazioni che ci interessano ricavare sono: $d_{\mathrm{CIR}}$, ovvero la distanza con segno dalla ruota
+destra al CIR, positiva verso destra, e $\phi$, l'angolo di rotazione del robot attorno al CIR tra $t-1$ e $t$.
 
 \begin{equation}
     \phi = \frac{s_{sx}-s_{dx}}{b}
 \end{equation}
 
 \begin{equation}
-   d=S_{dx} {b \over s_{sx}-s_{dx}}
+   d_{\mathrm{CIR}}=S_{dx} {b \over s_{sx}-s_{dx}}
 \end{equation}
 
 
@@ -140,10 +161,10 @@ Definiamo la distanza con segno tra l'origine del robot
 e il CIR come:
 
 \begin{equation}
-    \rho = d + \frac{b}{2}
+    \rho = d_{\mathrm{CIR}} + \frac{b}{2}
 \end{equation}
 
-dove $b$ è la distanza tra le due ruote e $d$ è la
+dove $b$ è la distanza tra le due ruote e $d_{\mathrm{CIR}}$ è la
 distanza con segno dalla ruota destra al CIR, positiva
 verso destra.
 
@@ -239,6 +260,20 @@ Svolgendo il prodotto matriciale otteniamo:
     \end{bmatrix}
 \end{equation}
 
+Nel caso in cui $s_{sx}=s_{dx}$, il robot si muoverà
+in direzione tracciante una linear retta il CIR quindi non è definito a distanza finita.
+La trasformazione si riduce quindi a una semplice
+traslazione lungo l'asse $X_r$:
+
+\begin{equation}
+    T^{R_{t-1}}_{R_t} =
+    \begin{bmatrix}
+        1 & 0 & s_{sx} \\
+        0 & 1 & 0 \\
+        0 & 0 & 1
+    \end{bmatrix}
+\end{equation}
+
 \subsection{$T^{W}_{R_t}$: World Reference System}
 
 Per esprimere la posa del robot rispetto al sistema di
@@ -251,16 +286,150 @@ precedente con la trasformazione elementare appena ricavata:
 \end{equation}
 
 Si tratta quindi di un modello ricorsivo, inizializzato
-assumendo che il sistema di riferimento del robot coincida
-inizialmente con quello del mondo:
+utilizzando la stima iniziale della posa del robot
+fornita in ingresso al sistema:
 
 \begin{equation}
-    T^{W}_{R_0} = I_3
+    T^W_{R_0} =
+    \begin{bmatrix}
+        \cos\alpha_0 & -\sin\alpha_0 & X_0 \\
+        \sin\alpha_0 & \cos\alpha_0 & Y_0 \\
+        0 & 0 & 1
+    \end{bmatrix}
 \end{equation}
 
+Alla prima iterazione avremo quindi:
+
 \begin{equation}
-    T^{W}_{R_1} = T^{R_0}_{R_1}
+    T^W_{R_1} = T^W_{R_0} \cdot T^{R_0}_{R_1}
 \end{equation}
+
+
+\subsection{Formulazione finale della funzione $g$}
+
+Ottenuta la matrice $T^W_{R_t}$ è ora possibile andare a definire la funzione di 
+transizione di stato $g$. \\
+
+Definiamo lo spostamento locale del robot come:
+
+\begin{equation}
+    \begin{cases}
+        \Delta x = \rho\sin\phi \\
+        \Delta y = \rho(\cos\phi-1)
+    \end{cases}
+\end{equation}
+
+Svolgendo il prodotto matriciale tra $T^W_{R_{t-1}}$
+e $T^{R_{t-1}}_{R_t}$ otteniamo:
+
+Nel caso in cui $s_{sx}=s_{dx}$, avremo:
+
+\begin{equation}
+    \Delta x=s_{sx}, \qquad \Delta y=0, \qquad \phi=0
+\end{equation}
+
+In entrambi i casi, svolgendo il prodotto matriciale
+tra $T^W_{R_{t-1}}$ e $T^{R_{t-1}}_{R_t}$ otteniamo:
+
+\begin{equation}
+    g(u_t,x_{t-1}) =
+    \begin{bmatrix}
+        X_{t-1} + \cos\alpha_{t-1}\Delta x
+        - \sin\alpha_{t-1}\Delta y \\
+        Y_{t-1} + \sin\alpha_{t-1}\Delta x
+        + \cos\alpha_{t-1}\Delta y \\
+        \alpha_{t-1}-\phi
+    \end{bmatrix}
+\end{equation}
+
+La funzione $g$ restituisce quindi la nuova posa del
+robot espressa nel sistema di riferimento del mondo.
+
+\subsection{Gestione del rumore}
+
+Il modello da noi sviluppato dovrà essere in grado di
+gestire il rumore di misurazione.
+Dato che il modello odometrico assume slittamento delle
+ruote nullo, raggio delle ruote noto e costante e movimento
+su un piano, da ora in poi assumeremo che il rumore
+odometrico derivi solamente da imprecisioni dovute agli
+encoder del sistema odometrico montato sul robot.
+
+Introduciamo il rumore sugli encoder come:
+
+\begin{equation}
+    \eta_t =
+    \begin{bmatrix}
+        \eta_{sx,t} \\
+        \eta_{dx,t}
+    \end{bmatrix}
+    \in \mathbb{R}^2
+\end{equation}
+
+Assumiamo che tale rumore segua una distribuzione
+gaussiana a media nulla:
+
+\begin{equation}
+    \eta_t \sim \mathcal{N}(0,\Sigma_\eta)
+\end{equation}
+
+Tale vettore andrà a influenzare il valore del vettore
+di controllo $u_t \in \mathbb{R}^2$.
+È tuttavia necessario tenere conto del fatto che il
+rumore degli encoder è espresso in radianti, mentre
+il vettore di controllo contiene distanze espresse
+in metri.
+
+Per introdurre il rumore nel vettore di controllo
+è necessario andare a modificare le variazioni angolari
+delle ruote prima di convertirle in distanze percorse.
+
+\begin{equation}
+    \begin{cases}
+        \tilde{s}_{sx} =
+        r_{sx}(\Delta\theta_{sx}+\eta_{sx,t}) \\
+        \tilde{s}_{dx} =
+        r_{dx}(\Delta\theta_{dx}+\eta_{dx,t})
+    \end{cases}
+\end{equation}
+
+Possiamo quindi definire il vettore di controllo
+affetto da rumore come:
+
+\begin{equation}
+    \tilde{u}_t = u_t +
+    \begin{bmatrix}
+        r_{sx} & 0 \\
+        0 & r_{dx}
+    \end{bmatrix}
+    \eta_t
+\end{equation}
+
+
+Una volta calcolato il vettore di controllo affetto da
+rumore sarà sufficente applicare la funzione di transizione
+di stato precedentemente sviluppata:
+
+\begin{equation}
+    g(\tilde{u}_t,x_{t-1})
+\end{equation}
+
+
+
+A questi punto sarà sufficente calcolate e tenere conto del rumore $\varepsilon_t$ durante il calcolo di g
+
+\begin{equation}
+    \varepsilon_t =
+    g(u_t,x_{t-1})-g(\tilde{u}_t,x_{t-1})
+\end{equation}
+
+Otteniamo così la formulazione finale del modello
+di transizione dello stato:
+
+\begin{equation}
+    x_t = g(\tilde{u}_t,x_{t-1})+\varepsilon_t
+\end{equation}
+
 
 \section{Il modello di misurazione}
 
@@ -422,18 +591,11 @@ della predizione $\hat{z}_t$:
 \end{equation}
 
 Rimuovendo le coordinate omogenee e concatenando
-le coordinate dei due punti otteniamo il vettore
-di osservazione predetto $\hat{z}_t$:
+le coordinate dei due punti otteniamo la formulazione
+finale della funzione di osservazione $h$:
 
 \begin{equation}
-    \hat{z}_t =
-    \begin{bmatrix}
-        \hat{u}_1 \\
-        \hat{v}_1 \\
-        \hat{u}_2 \\
-        \hat{v}_2
-    \end{bmatrix}
-    =
+    h(x_t) =
     \frac{f}{h}
     \begin{bmatrix}
         X_t \\
@@ -441,10 +603,93 @@ di osservazione predetto $\hat{z}_t$:
         X_t+d\cos\alpha_t \\
         -Y_t-d\sin\alpha_t
     \end{bmatrix}
-\end{equation} 
+\end{equation}
+
+Applicando tale funzione alla posa predetta dal modello
+di movimento otteniamo il vettore di osservazione
+predetto:
+
+\begin{equation}
+    \hat{z}_t = h(\hat{x}_t^-) =
+    \begin{bmatrix}
+        \hat{u}_1 \\
+        \hat{v}_1 \\
+        \hat{u}_2 \\
+        \hat{v}_2
+    \end{bmatrix}
+\end{equation}
+
+\subsection{gestione del rumore di osservazione}
+\subsection{Gestione del rumore}
+
+Dato che il modello di osservazione include sia la parte
+hardware che quella software, andremo a modellare il rumore
+come un'imprecisione nella localizzazione delle coordinate
+sul piano immagine dei due punti $P_1$ e $P_2$. \\
+
+Introduciamo quindi il rumore come:
+
+\begin{equation}
+    \delta_t =
+    \begin{bmatrix}
+        \delta_{u_1,t} \\
+        \delta_{v_1,t} \\
+        \delta_{u_2,t} \\
+        \delta_{v_2,t}
+    \end{bmatrix}
+    \in \mathbb{R}^4
+\end{equation}
+
+Assumiamo che tale rumore segua una distribuzione
+gaussiana a media nulla:
+
+\begin{equation}
+    \delta_t \sim \mathcal{N}(0,R_t)
+\end{equation}
+
+con $R_t \in \mathbb{R}^{4\times 4}$ matrice di
+covarianza del rumore di osservazione. \\
+
+Dato che il rumore è già espresso in pixel, sarà
+sufficiente sommarlo direttamente al risultato della
+funzione di osservazione.
+
+La formulazione finale sarà quindi:
+
+\begin{equation}
+    z_t =
+    \underbrace{
+    \frac{f}{h}
+    \begin{bmatrix}
+        X_t \\
+        -Y_t \\
+        X_t+d\cos\alpha_t \\
+        -Y_t-d\sin\alpha_t
+    \end{bmatrix}
+    }_{h(x_t)}
+    +
+    \underbrace{
+    \begin{bmatrix}
+        \delta_{u_1,t} \\
+        \delta_{v_1,t} \\
+        \delta_{u_2,t} \\
+        \delta_{v_2,t}
+    \end{bmatrix}
+    }_{\delta_t}
+\end{equation}
+
+Otteniamo quindi l'equazione finale del modello
+di osservazione:
+
+\begin{equation}
+    \boxed{z_t = h(x_t) + \delta_t}
+\end{equation}
 
 
 uan volta fatto ciò abbiamo sviluppato la capacità di proiettare la posa del robot sul piano immagine basandoci
-solo sui dati odometrici, dobbiamo ora confrontare tali dati con 
+solo sui dati odometrici, abbiamo quindi sviluppato sia la funzione di transzione di stato sia la funzione di
+osservazione, necessarie a sviluppare il filtro di Kalman.
+Da notare come le due funzioni non siano lineari, ciò non le rende immediatamente utilizziabili, sarà infatti
+necessario andare a sviluppare modelli di linearizzazione per approssimare tali funzioni in nuove funzioni lineari.
 
 \end{document}
