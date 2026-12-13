@@ -4,7 +4,10 @@
 \usepackage{amsmath,amssymb}
 
 \title{Bayes Filter for Tracking a Mobile Robot with a Fixed Camera}
-\author{}
+\author{
+    Samuele Bergamin \\
+    Matricola: 844861
+}
 \date{}
 
 \begin{document}
@@ -12,42 +15,67 @@
 \maketitle
 
 \begin{abstract}
-Questo documento si pone l'obiettivo di sviluppare matrici
+Questo documento descrive come sviluppare matrici
 ed equazioni per tracciare la posa di un robot su un piano
-tramite una camera.
+tramite una camera, come richiesto dal primo homework del corso "Computer and Robot Vision"
 \end{abstract}
 
 \tableofcontents
 
 \chapter{Introduzione}
 
+L'obiettivo di questo documento è la modellazioen di un sistema per la stima
+ricorsiva della posa di un robot osservato da una telecamera
+fissa. Vengono quindi sviluppate la funzione di transizione dello stato
+basata sui dati odometrici e la funzione di osservazione, basata
+sulle coordinate di due punti del robot sul piano immagine. Vengono
+inoltre introdotti i parametri del rumore dei due modelli, in preparazione
+all'applicazione di un filtro di Kalman esteso.
+
 \chapter{Modellazione del sistema}
 
-Andiamo per prima cosa a modellare il sistema. \\
-Il mondo preso in esame di compone di un piano, sui tale piano si muove un semplice robot dotato di ruote motrici per 
-spostarsi nel mondo, sopra il piano è presente una telecamera, la telecamera punta verso il piano, il suo piano ottico
-è perpendicolare al piano.
-Di seguito ulteriori dettagli su Robot e Camera 
+Andiamo per prima cosa a modellare il sistema.
+Il mondo preso in esame è costituito da un piano sul quale si muove
+un robot dotato di due ruote motrici. Sopra il piano è presente una
+telecamera rivolta verso il basso, il cui asse ottico è perpendicolare
+al piano stesso. Di seguito vengono descritti il robot e la telecamera.
 
+\section{Il robot}
 
-\section{Il Robot}
-Il robot può essere modellato come un semplice veicolo su ruote, le sue capacità
-di movimento si limitano a viaggiare sul piano citato in precedenza, una importante limitazione è che al robot non è
-permesso uscire dal piano di visualizzazione della camera.
-Il robot monta un sistema odometrico, i dati prodotti dal sistema verranno usati come controllo dal filtro bayesiano. \\
-Il sistema odometrico è presente sulle ruote motrici, a ogni istante di tempo e per ogni ruota motrice 
-appositi strumenti andranno a misurare il delta
-di angolo descritto al tempo corrente rispetto alla misurazione precente e lo andranno a convertire in distanza percorsa 
-da ogni singola ruota dall'ultima misurazione ottenuta, in questo modo sarà possibile stimare attraverso il modello 
-odometrico la nuova posizione del robot con riferimento la posa precedente.
-Ai fini dell'esercizio viene definito un sistema di riferimento locale per il robot, esso si compone di due assi, Y e X, 
-X è l'asse indicante la direzione forward, l'asse Y è orientato perpendicolarmente verso sinistra rispetto a X.
-Su tale sistema di riferimento sonon presenti due punti, $$P_1=(0,0,0) \ e \ P_2=(d,0,0)$$ Con d conoscita, i due punti sono espressi in 
-coordinate Robot, l'importanza di tali punti sarà chiarita in poco tempo.
-\section{La Camera}
-Come già detto la telecamera si trova sopra al piano per inquadrarlo, a una altezza conosciuta h, l'asse ottico della camera è perpendicolare al piano,
-inoltre gli assi (u.v) del sensore sono perfettamente allineati agli assi X,Y del mondo.
-Ciò riduce di molto i parametri prospettici, la relazione tra coordinate mondo e punti sul piano immagine può essere riassunto con:
+Il robot può essere modellato come un semplice veicolo a cinematica
+differenziale. Le sue capacità di movimento sono limitate al piano
+citato in precedenza. Inoltre, al robot non è permesso uscire dal
+campo visivo della telecamera.
+
+Il robot monta un sistema odometrico, i cui dati verranno utilizzati
+come ingresso di controllo del filtro bayesiano. A ogni istante di
+tempo gli encoder misurano la variazione angolare delle ruote motrici
+rispetto alla misurazione precedente. Tali variazioni vengono convertite
+nelle distanze percorse dalle singole ruote. In questo modo sarà
+possibile stimare, attraverso il modello odometrico, la nuova posa
+del robot a partire da quella precedente.
+
+Ai fini dell'esercizio viene definito un sistema di riferimento locale
+per il robot, con origine nel punto medio tra le due ruote motrici.
+L'asse $X_r$ indica la direzione di avanzamento, mentre l'asse $Y_r$
+è orientato perpendicolarmente verso sinistra rispetto a $X_r$.
+In tale sistema di riferimento sono definiti due punti:
+\[
+    P_1=(0,0,0), \qquad P_2=(d,0,0)
+\]
+dove $d$ è una distanza nota. L'importanza di tali punti sarà chiarita nel modello
+di osservazione.
+
+\section{La telecamera}
+
+Come già detto, la telecamera si trova sopra l'origine del sistema
+di riferimento del mondo, a un'altezza nota $h$. Il suo asse ottico
+è perpendicolare al piano, oltre ciò l'asse $u$ del sensore è allineato
+all'asse $X$ del mondo, mentre l'asse $v$ è orientato in verso opposto
+all'asse $Y$. Ciò semplifica la proiezione prospettica. La relazione
+tra le coordinate mondo e le coordinate sul piano immagine, con
+$f$ lunghezza focale espressa in pixel, può essere riassunta come segue:
+
 \[
 \begin{cases}
 u/f = x_w/(h-z_w) \\
@@ -60,30 +88,37 @@ v = -fy_w/(h-z_w)
 \end{cases}
 \]
 
-Torniamo ora ai punti $P_1$ e $P_2$, come già detto essi risiedono sul robot, la telecamera sarà in grado di riconescere questi 
-punti e mapparli sul piano immagine con coordinate ($u_1$,$u_2$) e ($v_1$,$v_2$). 
+Torniamo ora ai punti $P_1$ e $P_2$: come già detto, essi risiedono
+sul robot. La telecamera, insieme al software di rilevamento, sarà
+in grado di riconoscere questi punti e localizzarli sul piano immagine
+con coordinate $(u_1,v_1)$ e $(u_2,v_2)$.
 
+\chapter{Il filtro di Kalman esteso}
 
+Dato che il sistema è non lineare, sarà necessario sviluppare un
+Extended Kalman Filter (EKF). Per fare ciò è necessario modellare
+la funzione $g$ di transizione dello stato e la funzione $h$ di
+osservazione, come segue. Indicheremo quindi con $u_t$ il vettore delle distanze effettivamente
+percorse dalle ruote del robot e con $\tilde{u}_t$ il vettore di controllo
+ottenuto dalle misurazioni del sistema odometrico, che sarà quindi affetto
+da rumore. \\
+$u_t$ verrà quindi usato solo a livello teorico, la vera misurazione che verrà poi inserita nel filtro sarà ottenuta $\tilde{u}_t$.
 
-\chapter{Il Filtro di Kalman}
-
-dato che il sistema è non lineare sarò necessario andare a sviluppare un Extended Kalman Filter, per fare ciò
-è necessario modellare la funzione g di transizione dello stato e la funzione h di osservazione, di seguito:
 \begin{equation}
-    x_t = g(u_t, x_{t-1}) + \varepsilon_t
+    x_t = g(\tilde{u}_t, x_{t-1}) + \varepsilon_t
 \end{equation}
 
 \begin{equation}
     z_t = h(x_t) + \delta_t
 \end{equation}
 
-\section{Modellare la funzione di transizione}
+\section{Il modello di transizione dello stato}
 
-Il primo modello che andremo a sviluppare è quello della transizione di stato o di movimento.
-Idealmente noi vogliamo avere una funzione che, preso in ingresso la posizione del robot at tempo t-1 e la distanza
-percorsa dalle ruote tra il tempo t-1 e il tempo t ci vada a restituire la posa al tempo t espressa in 
-coordinate mondo.
-
+Il primo modello che andremo a sviluppare è quello di transizione
+dello stato, o di movimento. Idealmente vogliamo avere una funzione
+che, presa in ingresso la posa del robot al tempo $t-1$ e le distanze
+percorse dalle ruote tra il tempo $t-1$ e il tempo $t$, restituisca
+la posa al tempo $t$ espressa in coordinate mondo.
 
 Andiamo quindi a definire $x_t$ come il vettore di stato,
 contenente la posizione e l'orientamento del robot al tempo
@@ -99,7 +134,8 @@ $t$ rispetto al sistema di riferimento del mondo:
 \end{equation}
 
 Definiamo invece $u_t$ come il vettore di controllo,
-contenente il delta delle distanze percorse dalle due ruote:
+contenente le distanze con segno percorse dalle due ruote
+nell'intervallo tra $t-1$ e $t$:
 
 \begin{equation}
     u_t =
@@ -116,45 +152,56 @@ rumore, sarà quindi:
     x_t = g(u_t,x_{t-1})
 \end{equation}
 
+\subsection{La funzione $g$ e il centro di istantanea rotazione}
 
-\subsection{La funzione g}
-la funzione g è di fatto il vero modello di movimento, prende in ingresso la posizione del robot asl tempo t-1, 
-il delta di distanza delle ruote ottenuto dai sensori odometrici e restiuisce in uscita la nuova posa del robot.
-È quindi necessario andare a utilizzare il modello odometrico per per estrapolare la posizione del robot al tempo t,
-come già detto conosciamo già la distanza percorsa dalla ruota destra e sinistra (rispettivaamente
-$S_{dx}$ e $S_{sx}$) rispetto al tempo t-1, tali dati sono già sufficienti a ricavare 
-la distanza e la direzione percorsa dal robot, per esempio, se $S_{sx}$ \> $S_{dx}$ significa che il robot ha svoltato a destra.
-Ovviamente serve un metodo più rigoroso, anndremo quindi a calcolare la direzione del robot usando 
-il CIR, o Centro di Istantanea Rotazione, si tratta di un punto situato sull'intersezione dell'asse 
-passante tra le due ruote motrici del robot al tempo t e dell'asse passante tra le due ruote motrici del robot al tempo t-1.
-In particolare le informazioni che ci interessano ricavare sono: $d_{\mathrm{CIR}}$, ovvero la distanza con segno dalla ruota
-destra al CIR, positiva verso destra, e $\phi$, l'angolo di rotazione del robot attorno al CIR tra $t-1$ e $t$.
+La funzione $g$ costituisce il modello di movimento: prende in
+ingresso la posa del robot al tempo $t-1$ e le distanze percorse
+dalle ruote e restituisce in uscita la nuova posa del robot.
+
+È quindi necessario utilizzare il modello odometrico per ricavare
+la posa del robot al tempo $t$. Come già detto, consideriamo le
+distanze percorse dalla ruota destra e dalla ruota sinistra
+(rispettivamente $s_{dx}$ e $s_{sx}$) rispetto al tempo $t-1$.
+Ad esempio, se $s_{sx}>s_{dx}$, la variazione di orientamento è
+in senso orario.
+
+Per ricavare rigorosamente il movimento del robot utilizziamo
+il CIR, o centro di istantanea rotazione. Assumiamo assenza di
+slittamento, raggi delle ruote noti e costanti e velocità delle
+ruote approssimativamente costanti tra due letture odometriche.
+In caso di rotazione, il CIR si trova sulla retta passante per i
+punti di contatto delle due ruote e rimane fisso nell'intervallo
+tra $t-1$ e $t$.
+
+Le informazioni che ci interessa ricavare sono
+$d_{\mathrm{CIR}}$, ovvero la distanza con segno dalla ruota destra
+al CIR, positiva verso destra, e $\phi$, l'angolo di rotazione
+del robot attorno al CIR tra $t-1$ e $t$. Indichiamo con $b$ la
+distanza tra le due ruote motrici.
 
 \begin{equation}
     \phi = \frac{s_{sx}-s_{dx}}{b}
 \end{equation}
 
 \begin{equation}
-   d_{\mathrm{CIR}}=S_{dx} {b \over s_{sx}-s_{dx}}
+   d_{\mathrm{CIR}}=\frac{s_{dx}b}{s_{sx}-s_{dx}}, \qquad s_{sx}\neq s_{dx}
 \end{equation}
-
-
 
 Una volta calcolati i parametri, è necessario definire la matrice di
 trasformazione $T^{R_{t-1}}_{R_t}$.
 La sua definizione richiede il calcolo di tre trasformazioni primitive:
 
 \begin{itemize}
-    \item $T^{R_{t-1}}_{CIR_{t-1}}$ 
-    \item $T^{CIR_{t-1}}_{CIR_t}$ 
-    \item $T^{CIR_t}_{R_t}$ 
+    \item $T^{R_{t-1}}_{CIR_{t-1}}$
+    \item $T^{CIR_{t-1}}_{CIR_t}$
+    \item $T^{CIR_t}_{R_t}$
 \end{itemize}
-una volta calcolate le comporremo nella matrice $T^{R_{t-1}}_{R_t}$.
+Una volta calcolate, le comporremo nella matrice $T^{R_{t-1}}_{R_t}$.
 
-\subsection{$T^{R_{t-1}}_{CIR_{t-1}}$: dal Robot alla CIR}
+\subsection{$T^{R_{t-1}}_{CIR_{t-1}}$: dal robot al CIR}
 
-Questa matrice ha il compito di traslare l'origine del sistema
-di riferimento del robot al CIR. Per fare ciò è necessario
+Questa matrice descrive la posa del sistema di riferimento
+centrato nel CIR rispetto al sistema di riferimento del robot. Per fare ciò è necessario
 effettuare una traslazione lungo l'asse $Y_r$.
 
 Definiamo la distanza con segno tra l'origine del robot
@@ -181,7 +228,7 @@ trasformazione sarà quindi:
     \end{bmatrix}
 \end{equation}
 
-\subsection{$T^{CIR_{t-1}}_{CIR_{t}}$: Calcolare la nuova CIR}
+\subsection{$T^{CIR_{t-1}}_{CIR_t}$: rotazione attorno al CIR}
 
 Questa matrice ha il compito di ruotare il sistema di
 riferimento attorno al CIR di un angolo $\phi$.
@@ -210,11 +257,7 @@ La matrice di trasformazione sarà quindi:
     \end{bmatrix}
 \end{equation}
 
-\subsection{$T^{CIR_{t}}_{R_{t}}$}
-
-L'ultima trasformazione primitiva richiede di traslare dalla nuova CIR al centro del sistema di riferimento
-del robot, si tratta quindi di una traslazioen lungo il nuovo $Y_r$ ottenuto in seguito alla rotazione del CIR.
-\subsection{$T^{CIR_t}_{R_t}$: Dal CIR al robot}
+\subsection{$T^{CIR_t}_{R_t}$: dal CIR al robot}
 
 L'ultima trasformazione primitiva richiede di traslare
 dall'origine del sistema di riferimento del CIR al centro
@@ -260,8 +303,9 @@ Svolgendo il prodotto matriciale otteniamo:
     \end{bmatrix}
 \end{equation}
 
-Nel caso in cui $s_{sx}=s_{dx}$, il robot si muoverà
-in direzione tracciante una linear retta il CIR quindi non è definito a distanza finita.
+Nel caso in cui $s_{sx}=s_{dx}$, il robot si muove in linea
+retta (o rimane fermo se entrambe le distanze sono nulle).
+Per il moto rettilineo il CIR non è definito a distanza finita.
 La trasformazione si riduce quindi a una semplice
 traslazione lungo l'asse $X_r$:
 
@@ -274,7 +318,7 @@ traslazione lungo l'asse $X_r$:
     \end{bmatrix}
 \end{equation}
 
-\subsection{$T^{W}_{R_t}$: World Reference System}
+\subsection{$T^{W}_{R_t}$: sistema di riferimento del mondo}
 
 Per esprimere la posa del robot rispetto al sistema di
 riferimento del mondo, è sufficiente comporre la posa
@@ -304,13 +348,13 @@ Alla prima iterazione avremo quindi:
     T^W_{R_1} = T^W_{R_0} \cdot T^{R_0}_{R_1}
 \end{equation}
 
-
 \subsection{Formulazione finale della funzione $g$}
 
-Ottenuta la matrice $T^W_{R_t}$ è ora possibile andare a definire la funzione di 
-transizione di stato $g$. \\
+Ottenuta la matrice $T^W_{R_t}$, è ora possibile definire la
+funzione di transizione dello stato $g$.
 
-Definiamo lo spostamento locale del robot come:
+Nel caso di movimento curvilineo ($s_{sx}\neq s_{dx}$),
+definiamo lo spostamento locale del robot come:
 
 \begin{equation}
     \begin{cases}
@@ -318,9 +362,6 @@ Definiamo lo spostamento locale del robot come:
         \Delta y = \rho(\cos\phi-1)
     \end{cases}
 \end{equation}
-
-Svolgendo il prodotto matriciale tra $T^W_{R_{t-1}}$
-e $T^{R_{t-1}}_{R_t}$ otteniamo:
 
 Nel caso in cui $s_{sx}=s_{dx}$, avremo:
 
@@ -345,7 +386,7 @@ tra $T^W_{R_{t-1}}$ e $T^{R_{t-1}}_{R_t}$ otteniamo:
 La funzione $g$ restituisce quindi la nuova posa del
 robot espressa nel sistema di riferimento del mondo.
 
-\subsection{Gestione del rumore}
+\subsection{Gestione del rumore odometrico}
 
 Il modello da noi sviluppato dovrà essere in grado di
 gestire il rumore di misurazione.
@@ -373,6 +414,9 @@ gaussiana a media nulla:
     \eta_t \sim \mathcal{N}(0,\Sigma_\eta)
 \end{equation}
 
+La matrice $\Sigma_\eta \in \mathbb{R}^{2\times 2}$ rappresenta
+la covarianza del rumore degli encoder.
+
 Tale vettore andrà a influenzare il valore del vettore
 di controllo $u_t \in \mathbb{R}^2$.
 È tuttavia necessario tenere conto del fatto che il
@@ -380,9 +424,12 @@ rumore degli encoder è espresso in radianti, mentre
 il vettore di controllo contiene distanze espresse
 in metri.
 
-Per introdurre il rumore nel vettore di controllo
-è necessario andare a modificare le variazioni angolari
-delle ruote prima di convertirle in distanze percorse.
+Per introdurre il rumore nel vettore di controllo è necessario
+modificare le variazioni angolari delle ruote prima di convertirle
+in distanze percorse. Indichiamo con $r_{sx}$ e $r_{dx}$ i raggi
+delle rispettive ruote e con $\Delta\theta_{sx}$ e $\Delta\theta_{dx}$
+le variazioni angolari ideali. Le distanze ideali sono quindi
+$s_{sx}=r_{sx}\Delta\theta_{sx}$ e $s_{dx}=r_{dx}\Delta\theta_{dx}$.
 
 \begin{equation}
     \begin{cases}
@@ -405,36 +452,46 @@ affetto da rumore come:
     \eta_t
 \end{equation}
 
-
-Una volta calcolato il vettore di controllo affetto da
-rumore sarà sufficente applicare la funzione di transizione
-di stato precedentemente sviluppata:
+Una volta ottenuto il vettore di controllo affetto da rumore,
+possiamo applicare la funzione di transizione dello stato
+precedentemente sviluppata:
 
 \begin{equation}
     g(\tilde{u}_t,x_{t-1})
 \end{equation}
 
-
-
-A questi punto sarà sufficente calcolate e tenere conto del rumore $\varepsilon_t$ durante il calcolo di g
+Possiamo quindi definire il rumore $\varepsilon_t$ come la
+differenza tra la posa ottenuta utilizzando il controllo ideale
+e quella ottenuta utilizzando il controllo affetto da rumore.
 
 \begin{equation}
     \varepsilon_t =
     g(u_t,x_{t-1})-g(\tilde{u}_t,x_{t-1})
 \end{equation}
 
+Poiché il controllo ideale $u_t$ non è noto al filtro, il valore
+effettivo di $\varepsilon_t$ non può essere calcolato direttamente.
+La sua matrice di covarianza è definita come:
+\begin{equation}
+    Q_t = \operatorname{Cov}(\varepsilon_t)
+    \in \mathbb{R}^{3\times 3}
+\end{equation}
+
+A causa della non linearità di $g$, la distribuzione di
+$\varepsilon_t$ non è necessariamente gaussiana. Per rumore di
+piccola entità, potrà essere approssimata mediante linearizzazione.
+
 Otteniamo così la formulazione finale del modello
 di transizione dello stato:
 
 \begin{equation}
-    x_t = g(\tilde{u}_t,x_{t-1})+\varepsilon_t
+    \boxed{x_t = g(\tilde{u}_t,x_{t-1})+\varepsilon_t}
 \end{equation}
 
-
-\section{Il modello di misurazione}
+\section{Il modello di osservazione}
 
 Una volta stabilito il modello di movimento, è necessario
-definire quello di misurazione z.\\
+definire la funzione di osservazione $h$.
 Tale modello ha il compito di prevedere la posizione dei
 punti del robot nel piano immagine. Per fare ciò si avvale
 dei due punti $P_1$ e $P_2$, già discussi precedentemente,
@@ -466,7 +523,8 @@ restituendo il seguente vettore di osservazione previsto:
 
 dove $(\hat{u}_1,\hat{v}_1)$ e $(\hat{u}_2,\hat{v}_2)$
 rappresentano le coordinate in pixel previste dei due
-punti nel piano immagine.\\
+punti nel piano immagine.
+
 La relazione che sussiste tra le coordinate nel piano
 immagine e le coordinate nel sistema di riferimento
 del mondo è già stata definita nella consegna
@@ -489,26 +547,24 @@ possono essere semplificate come segue:
     \end{cases}
 \end{equation}
 
-queste relazioni ci sono utili per convertire le coordinate mondo della posa del robot a quelle del piano immagini.
-l'obbiettivo del modello di osservazione è infatti quello di ricevere la posa del robot calcolata dal modello di movimento al
-tempo t, estrapolare le coordinate mondo dei punti $P_1$ e $P_2$ e riportarli come coordinate sul piano immagine, questa sarà
-la nostra stima che verrà poi confrontata con i valori di osservazione reali per calcolare l'errore.
-\begin{equation}
-    \hat{z}_t = \begin{bmatrix}
-        \hat{u}_1 \\
-        \hat{v}_1 \\
-        \hat{u}_2 \\
-        \hat{v}_2
-    \end{bmatrix}
-\end{equation}
+Queste relazioni ci sono utili per convertire le coordinate mondo
+dei punti nelle rispettive coordinate sul piano immagine.
+L'obiettivo del modello di osservazione è infatti quello di
+ricevere la posa del robot al tempo $t$, ricavare le coordinate
+mondo dei punti $P_1$ e $P_2$ e proiettarli sul piano immagine.
+Applicando il modello alla posa predetta, otteniamo una stima
+che verrà poi confrontata con le misurazioni della telecamera.
 
-Andiamo ora a definire le matrici di trasformazione per portare i due punti sul piano immagine. \\
-Il procedimento base è portare $P_1$ e $P_2$ in coordinate mondo, dopo di che proiettarle sul piano immagine usando le equazioni
-descritte poco fa. \\
-La procedura per portare a coordinate mondo i due punti è già stata descritta nel modello di movimento dalla matrice 
-$T^W_{R_t}$. \\
-Andiamo quindi a descrivere la matrice di proiezione $M$, sapendo che la telecamera è calibrata e che 
-l'asse $u$ del piano immagine è allineato a $X^W$ mentre l'asse $v$ è orientato in verso opposto a $Y^W$, essa sarà:
+Andiamo ora a definire le matrici di trasformazione per portare i
+due punti sul piano immagine. Il procedimento consiste nel portare
+$P_1$ e $P_2$ in coordinate mondo mediante la matrice $T^W_{R_t}$,
+già descritta nel modello di movimento, per poi proiettarli sul
+piano immagine utilizzando le equazioni descritte poco fa.
+
+Andiamo quindi a descrivere la matrice di proiezione $M$. Sapendo
+che la telecamera è calibrata e che l'asse $u$ del piano immagine
+è allineato a $X^W$, mentre l'asse $v$ è orientato in verso opposto
+a $Y^W$, otteniamo:
 
 \begin{equation}
     M =
@@ -519,8 +575,7 @@ l'asse $u$ del piano immagine è allineato a $X^W$ mentre l'asse $v$ è orientat
     \end{bmatrix}
 \end{equation}
 
-moltiplicando le due matrici otteniamo 
-
+Moltiplicando le due matrici otteniamo:
 
 \begin{equation}
     MT^W_{R_t} =
@@ -535,30 +590,12 @@ moltiplicando le due matrici otteniamo
     \end{bmatrix}
 \end{equation}
 
-A questo punto per ottenere le coordinate omogenee sul piano immagine
-sarà sufficiente post moltiplicare la matrice $MT^W_{R_t}$
-per ciascuno dei due punti:
+A questo punto, per ottenere le coordinate omogenee sul piano
+immagine, sarà sufficiente postmoltiplicare la matrice $MT^W_{R_t}$
+per ciascuno dei due punti.
 
-\begin{equation}
-    MT^W_{R_t} P_1^r =
-    \begin{bmatrix}
-        \frac{f}{h}X_t \\
-        -\frac{f}{h}Y_t \\
-        1
-    \end{bmatrix}
-\end{equation}
-
-\begin{equation}
-    MT^W_{R_t} P_2^r =
-    \begin{bmatrix}
-        \frac{f}{h}(X_t+d\cos\alpha_t) \\
-        -\frac{f}{h}(Y_t+d\sin\alpha_t) \\
-        1
-    \end{bmatrix}
-\end{equation}
-
-Possiamo quindi costruire il vettore di osservazione
-della predizione $\hat{z}_t$:
+Indicando con $u_i^*,v_i^*$ le coordinate ideali dei punti,
+si ottiene:
 
 \begin{equation}
     MT^W_{R_t} P_1^r =
@@ -569,8 +606,8 @@ della predizione $\hat{z}_t$:
     \end{bmatrix}
     =
     \begin{bmatrix}
-        \hat{u}_1 \\
-        \hat{v}_1 \\
+        u_1^* \\
+        v_1^* \\
         1
     \end{bmatrix}
 \end{equation}
@@ -584,8 +621,8 @@ della predizione $\hat{z}_t$:
     \end{bmatrix}
     =
     \begin{bmatrix}
-        \hat{u}_2 \\
-        \hat{v}_2 \\
+        u_2^* \\
+        v_2^* \\
         1
     \end{bmatrix}
 \end{equation}
@@ -605,9 +642,9 @@ finale della funzione di osservazione $h$:
     \end{bmatrix}
 \end{equation}
 
-Applicando tale funzione alla posa predetta dal modello
-di movimento otteniamo il vettore di osservazione
-predetto:
+Applicando tale funzione alla posa predetta dal modello di
+movimento, indicata con $\hat{x}_t^-$, otteniamo il vettore di
+osservazione predetto:
 
 \begin{equation}
     \hat{z}_t = h(\hat{x}_t^-) =
@@ -619,13 +656,12 @@ predetto:
     \end{bmatrix}
 \end{equation}
 
-\subsection{gestione del rumore di osservazione}
-\subsection{Gestione del rumore}
+\subsection{Gestione del rumore di osservazione}
 
 Dato che il modello di osservazione include sia la parte
 hardware che quella software, andremo a modellare il rumore
 come un'imprecisione nella localizzazione delle coordinate
-sul piano immagine dei due punti $P_1$ e $P_2$. \\
+sul piano immagine dei due punti $P_1$ e $P_2$.
 
 Introduciamo quindi il rumore come:
 
@@ -648,7 +684,7 @@ gaussiana a media nulla:
 \end{equation}
 
 con $R_t \in \mathbb{R}^{4\times 4}$ matrice di
-covarianza del rumore di osservazione. \\
+covarianza del rumore di osservazione.
 
 Dato che il rumore è già espresso in pixel, sarà
 sufficiente sommarlo direttamente al risultato della
@@ -685,11 +721,28 @@ di osservazione:
     \boxed{z_t = h(x_t) + \delta_t}
 \end{equation}
 
+\chapter{Conclusioni}
 
-uan volta fatto ciò abbiamo sviluppato la capacità di proiettare la posa del robot sul piano immagine basandoci
-solo sui dati odometrici, abbiamo quindi sviluppato sia la funzione di transzione di stato sia la funzione di
-osservazione, necessarie a sviluppare il filtro di Kalman.
-Da notare come le due funzioni non siano lineari, ciò non le rende immediatamente utilizziabili, sarà infatti
-necessario andare a sviluppare modelli di linearizzazione per approssimare tali funzioni in nuove funzioni lineari.
+Una volta sviluppati i modelli di movimento e di osservazione,
+abbiamo ottenuto la capacità di predire la posa del robot a partire
+dai dati odometrici e di proiettare sul piano immagine i due punti
+osservati dalla telecamera. Tenendo conto dei rispettivi termini
+di rumore, possiamo riassumere le equazioni del sistema come segue:
+
+\begin{equation}
+    \boxed{
+    \begin{cases}
+        x_t = g(\tilde{u}_t,x_{t-1}) + \varepsilon_t \\[4pt]
+        z_t = h(x_t) + \delta_t
+    \end{cases}}
+\end{equation}
+
+dove $x_t,\varepsilon_t \in \mathbb{R}^3$,
+$\tilde{u}_t \in \mathbb{R}^2$ e
+$z_t,\delta_t \in \mathbb{R}^4$.
+
+Le funzioni $g$ e $h$ non sono lineari. Per applicare un filtro
+di Kalman esteso sarà quindi necessario linearizzarle localmente
+mediante un'approssimazione al primo ordine.
 
 \end{document}

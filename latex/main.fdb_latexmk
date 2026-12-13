@@ -1,7 +1,7 @@
 # Fdb version 4
-["pdflatex"] 1797006175.1201 "/home/samuele/Magistrale/HomeworkCV/latex/main.tex" "main.pdf" "main" 1797006175.37926 0
+["pdflatex"] 1797161491.99278 "/home/samuele/Magistrale/HomeworkCV/latex/main.tex" "main.pdf" "main" 1797161492.34459 0
   "/etc/texmf/web2c/texmf.cnf" 1765118561.96076 475 c0e671620eb5563b2130f56340a5fde8 ""
-  "/home/samuele/Magistrale/HomeworkCV/latex/main.tex" 1797006174.68006 20906 4c95b8fe87ae79c1ea0bfc5cdbe3d48e ""
+  "/home/samuele/Magistrale/HomeworkCV/latex/main.tex" 1797161491.72279 22267 4c3d3cf7d232f760d7333e2923534d63 ""
   "/usr/share/texlive/texmf-dist/fonts/map/fontname/texfonts.map" 1577235249 3524 cb3e574dea2d1052e39280babc910dc8 ""
   "/usr/share/texlive/texmf-dist/fonts/tfm/jknappen/ec/tcrm1095.tfm" 1136768653 1536 02c06700a42be0f5a28664c7273f82e7 ""
   "/usr/share/texlive/texmf-dist/fonts/tfm/public/amsfonts/cmextra/cmex7.tfm" 1246382020 1004 54797486969f23fa377b128694d548df ""
@@ -33,6 +33,7 @@
   "/usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi6.pfb" 1248133631 37166 8ab3487cbe3ab49ebce74c29ea2418db ""
   "/usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi8.pfb" 1248133631 35469 70d41d2b9ea31d5d813066df7c99281c ""
   "/usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr10.pfb" 1248133631 35752 024fb6c41858982481f6968b5fc26508 ""
+  "/usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr12.pfb" 1248133631 32722 d7379af29a190c3f453aba36302ff5a9 ""
   "/usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr17.pfb" 1248133631 32362 179c33bbf43f19adbb3825bb4e36e57a ""
   "/usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr6.pfb" 1248133631 32734 69e00a6b65cedb993666e42eedb3d48f ""
   "/usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr8.pfb" 1248133631 32726 0a1aea6fcd6468ee2cf64d891f5c43c8 ""
@@ -64,9 +65,9 @@
   "/usr/share/texmf/web2c/texmf.cnf" 1707919699 40399 f2c302f7d2af602abb742093540a5834 ""
   "/var/lib/texmf/fonts/map/pdftex/updmap/pdftex.map" 1767893800.30431 5312232 f3296911be9cc021788f3f879cf0a47d ""
   "/var/lib/texmf/web2c/pdftex/pdflatex.fmt" 1767811597 6802370 ba662dfeb4e92a3317da0fbe16666e80 ""
-  "main.aux" 1797006175.35007 2512 756e113268674d611e87a9717aa1c977 "pdflatex"
-  "main.tex" 1797006174.68006 20906 4c95b8fe87ae79c1ea0bfc5cdbe3d48e ""
-  "main.toc" 1797006175.35107 1471 2b8d0be9d588bf59db681234b6874438 "pdflatex"
+  "main.aux" 1797161492.29779 2527 b9a1a23f50e6806b8f4f5504546d1862 "pdflatex"
+  "main.tex" 1797161491.72279 22267 4c3d3cf7d232f760d7333e2923534d63 ""
+  "main.toc" 1797161492.29779 1451 e23fc9b96124ee739f4f146616fa24cc "pdflatex"
   (generated)
   "main.aux"
   "main.log"
