@@ -165,7 +165,7 @@ distanze percorse dalla ruota destra e dalla ruota sinistra
 Ad esempio, se $s_{sx}>s_{dx}$, la variazione di orientamento è
 in senso orario.
 
-Per ricavare rigorosamente il movimento del robot utilizziamo
+Per ricavare il movimento del robot utilizziamo
 il CIR, o centro di istantanea rotazione. Assumiamo assenza di
 slittamento, raggi delle ruote noti e costanti e velocità delle
 ruote approssimativamente costanti tra due letture odometriche.
@@ -390,9 +390,9 @@ robot espressa nel sistema di riferimento del mondo.
 
 Il modello da noi sviluppato dovrà essere in grado di
 gestire il rumore di misurazione.
-Dato che il modello odometrico assume slittamento delle
+Il modello odometrico assume slittamento delle
 ruote nullo, raggio delle ruote noto e costante e movimento
-su un piano, da ora in poi assumeremo che il rumore
+su un piano, da ora in poi assumeremo quindi che il rumore
 odometrico derivi solamente da imprecisioni dovute agli
 encoder del sistema odometrico montato sul robot.
 
@@ -477,7 +477,7 @@ La sua matrice di covarianza è definita come:
     \in \mathbb{R}^{3\times 3}
 \end{equation}
 
-A causa della non linearità di $g$, la distribuzione di
+A causa della non linearità di $g$ la distribuzione di
 $\varepsilon_t$ non è necessariamente gaussiana. Per rumore di
 piccola entità, potrà essere approssimata mediante linearizzazione.
 
@@ -509,7 +509,7 @@ in forma omogenea, sono:
 \end{equation}
 
 Il modello di osservazione, nota la posa del robot al
-tempo $t$, proietta i due punti nel piano immagine,
+tempo $t$, proietta i due punti nel piano immagine
 restituendo il seguente vettore di osservazione previsto:
 
 \begin{equation}
@@ -730,11 +730,10 @@ osservati dalla telecamera. Tenendo conto dei rispettivi termini
 di rumore, possiamo riassumere le equazioni del sistema come segue:
 
 \begin{equation}
-    \boxed{
     \begin{cases}
         x_t = g(\tilde{u}_t,x_{t-1}) + \varepsilon_t \\[4pt]
         z_t = h(x_t) + \delta_t
-    \end{cases}}
+    \end{cases}
 \end{equation}
 
 dove $x_t,\varepsilon_t \in \mathbb{R}^3$,
