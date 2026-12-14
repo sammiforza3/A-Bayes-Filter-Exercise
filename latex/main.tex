@@ -383,6 +383,64 @@ tra $T^W_{R_{t-1}}$ e $T^{R_{t-1}}_{R_t}$ otteniamo:
     \end{bmatrix}
 \end{equation}
 
+
+Esplicitando poi ciascuna componente dello stato prossimo per esteso come funzione delle componenti dello stato al tempo corrente e dei controlli,
+usandon anche le identità trigonometrice
+\begin{equation}
+    \begin{cases}
+        \sin(a-b)=\sin a\cos b-\cos a\sin b \\[6pt]
+        \cos(a-b)=\cos a\cos b+\sin a\sin b
+    \end{cases}
+\end{equation}
+
+abbiamo che:
+\begin{equation}
+    g(u_t,x_{t-1}) =
+    \begin{bmatrix}
+        X_{t-1}+\rho
+        [\sin\alpha_{t-1}-\sin(\alpha_{t-1}-\phi)] \\[8pt]
+        Y_{t-1}+\rho
+        [\cos(\alpha_{t-1}-\phi)-\cos\alpha_{t-1}] \\[8pt]
+        \alpha_{t-1}-\phi
+    \end{bmatrix}
+\end{equation}
+
+sostituendo poi $\rho$ e $\phi$ otteniamo
+
+\begin{equation}
+    g(u_t,x_{t-1}) =
+    \begin{bmatrix}
+        X_{t-1}+
+        \dfrac{b(s_{sx}+s_{dx})}{2(s_{sx}-s_{dx})}
+        \left[
+            \sin\alpha_{t-1}-
+            \sin\left(\alpha_{t-1}-
+            \dfrac{s_{sx}-s_{dx}}{b}\right)
+        \right] \\[16pt]
+
+        Y_{t-1}+
+        \dfrac{b(s_{sx}+s_{dx})}{2(s_{sx}-s_{dx})}
+        \left[
+            \cos\left(\alpha_{t-1}-
+            \dfrac{s_{sx}-s_{dx}}{b}\right)
+            -\cos\alpha_{t-1}
+        \right] \\[16pt]
+
+        \alpha_{t-1}-\dfrac{s_{sx}-s_{dx}}{b}
+    \end{bmatrix}
+\end{equation}
+
+dove 
+
+\begin{equation}
+    \rho = \frac{b(s_{sx}+s_{dx})}{2(s_{sx}-s_{dx})}
+\end{equation}
+
+\begin{equation}
+    \phi = \frac{s_{sx}-s_{dx}}{b}
+\end{equation}
+
+
 La funzione $g$ restituisce quindi la nuova posa del
 robot espressa nel sistema di riferimento del mondo.
 
@@ -537,7 +595,7 @@ dell'homework ed è espressa dalle seguenti equazioni:
     \end{cases}
 \end{equation}
 
-Poiché il robot si muove sul piano $z_w=0$, le equazioni
+Dato che il robot si muove sul piano $z_w=0$, le equazioni
 possono essere semplificate come segue:
 
 \begin{equation}
@@ -640,6 +698,20 @@ finale della funzione di osservazione $h$:
         X_t+d\cos\alpha_t \\
         -Y_t-d\sin\alpha_t
     \end{bmatrix}
+\end{equation}
+
+
+Esplicitando ciascuna componente della funzione di
+osservazione in funzione delle componenti dello stato
+al tempo $t$, otteniamo:
+
+\begin{equation}
+    \begin{cases}
+        u_1^* = \dfrac{f}{h}X_t \\[10pt]
+        v_1^* = -\dfrac{f}{h}Y_t \\[10pt]
+        u_2^* = \dfrac{f}{h}(X_t+d\cos\alpha_t) \\[10pt]
+        v_2^* = -\dfrac{f}{h}(Y_t+d\sin\alpha_t)
+    \end{cases}
 \end{equation}
 
 Applicando tale funzione alla posa predetta dal modello di

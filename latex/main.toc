@@ -13,7 +13,7 @@
 \contentsline {subsection}{\numberline {3.1.5}Composizione della matrice finale}{8}{}%
 \contentsline {subsection}{\numberline {3.1.6}$T^{W}_{R_t}$: sistema di riferimento del mondo}{8}{}%
 \contentsline {subsection}{\numberline {3.1.7}Formulazione finale della funzione $g$}{9}{}%
-\contentsline {subsection}{\numberline {3.1.8}Gestione del rumore odometrico}{9}{}%
-\contentsline {section}{\numberline {3.2}Il modello di osservazione}{10}{}%
-\contentsline {subsection}{\numberline {3.2.1}Gestione del rumore di osservazione}{12}{}%
-\contentsline {chapter}{\numberline {4}Conclusioni}{14}{}%
+\contentsline {subsection}{\numberline {3.1.8}Gestione del rumore odometrico}{10}{}%
+\contentsline {section}{\numberline {3.2}Il modello di osservazione}{11}{}%
+\contentsline {subsection}{\numberline {3.2.1}Gestione del rumore di osservazione}{13}{}%
+\contentsline {chapter}{\numberline {4}Conclusioni}{15}{}%
